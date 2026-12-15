@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Arbeitsbuch">
+<meta name="theme-color" content="#1f2937">
+<title>Arbeitsbuch</title>
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --text:#1f2937; --muted:#6b7280; --akzent:#1f2937; --hell:#e5e7eb; --gefahr:#b91c1c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif; background:var(--bg); color:var(--text); font-size:16px; -webkit-text-size-adjust:100%; }
+  header { padding:calc(env(safe-area-inset-top) + 14px) 16px 8px; }
+  h1 { margin:0; font-size:22px; }
+  .hinweis { color:var(--muted); font-size:13px; margin-top:4px; }
+  nav { display:flex; gap:6px; padding:8px 12px; position:sticky; top:0; background:var(--bg); z-index:5; overflow-x:auto; }
+  nav button { flex:1; min-width:max-content; padding:10px 12px; border:none; border-radius:10px; background:var(--hell); color:var(--text); font-size:15px; }
+  nav button.aktiv { background:var(--akzent); color:#fff; }
+  main { padding:8px 12px calc(env(safe-area-inset-bottom) + 40px); }
+  section[hidden] { display:none; }
+  .karte { background:var(--card); border-radius:14px; padding:14px; margin-bottom:12px; box-shadow:0 1px 2px rgba(0,0,0,.05); }
+  .karte h2 { font-size:17px; margin:0 0 10px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  input, textarea, select { width:100%; font:inherit; font-size:16px; padding:10px; border:1px solid #d1d5db; border-radius:10px; background:#fff; color:var(--text); }
+  textarea { min-height:110px; resize:vertical; }
+  .zeile { display:flex; gap:8px; }
+  .zeile > * { flex:1; }
+  .aktionen { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  button.knopf { padding:10px 14px; border:none; border-radius:10px; background:var(--akzent); color:#fff; font-size:15px; }
+  button.knopf.zweit { background:var(--hell); color:var(--text); }
+  button.knopf.gefahr { background:#fff; color:var(--gefahr); border:1px solid #fecaca; }
+  button.mikro { background:var(--hell); color:var(--text); }
+  button.mikro.aktiv { background:#fca5a5; }
+  .eintrag { border-top:1px solid var(--hell); padding:12px 0; }
+  .eintrag:first-child { border-top:none; padding-top:0; }
+  .kopf { display:flex; justify-content:space-between; gap:8px; font-size:13px; color:var(--muted); margin-bottom:4px; }
+  .text { white-space:pre-wrap; line-height:1.4; }
+  .klein { font-size:13px; color:var(--muted); }
+  .leer { color:var(--muted); text-align:center; padding:20px 0; }
+  .summe { display:flex; justify-content:space-between; padding:6px 0; border-top:1px solid var(--hell); }
+  .summe:first-of-type { border-top:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Arbeitsbuch</h1>
+  <div class="hinweis">Alles bleibt in diesem Browser auf deinem Gerät. Bitte regelmäßig sichern (Reiter Sichern).</div>
+</header>
+
+<nav>
+  <button class="aktiv" data-tab="bericht">Berichtsheft</button>
+  <button data-tab="material">Material</button>
+  <button data-tab="vorfall">Vorfälle</button>
+  <button data-tab="sichern">Sichern</button>
+</nav>
+
+<main>
+
+  <!-- BERICHTSHEFT -->
+  <section id="tab-bericht">
+    <div class="karte">
+      <h2 id="t-bericht">Neuer Eintrag</h2>
+      <form id="f-bericht" autocomplete="off">
+        <div class="zeile">
+          <div><label for="b-datum">Datum</label><input type="date" id="b-datum" required></div>
+        </div>
+        <div class="zeile">
+          <div><label for="b-von">Von</label><input type="time" id="b-von"></div>
+          <div><label for="b-bis">Bis</label><input type="time" id="b-bis"></div>
+        </div>
+        <label for="b-text">Was habe ich gemacht?</label>
+        <textarea id="b-text" placeholder="z. B. Bratwürste für das Sommerfest gemacht, Temperatur 75 °C geprüft, Ausgabe um 12:15 Uhr"></textarea>
+        <div class="aktionen">
+          <button type="button" class="knopf zweit mikro" data-diktat="b-text">🎤 Diktieren</button>
+          <button type="submit" class="knopf">Speichern</button>
+          <button type="button" class="knopf zweit" data-reset="bericht">Abbrechen</button>
+        </div>
+      </form>
+    </div>
+    <div class="karte"><h2>Einträge</h2><div id="l-bericht"></div></div>
+  </section>
+
+  <!-- MATERIAL -->
+  <section id="tab-material" hidden>
+    <div class="karte">
+      <h2 id="t-material">Verbrauch eintragen</h2>
+      <form id="f-material" autocomplete="off">
+        <div class="zeile">
+          <div><label for="m-datum">Datum</label><input type="date" id="m-datum" required></div>
+        </div>
+        <label for="m-produkt">Produkt</label>
+        <input type="text" id="m-produkt" placeholder="z. B. Bratwurst, Papierhandtücher" required>
+        <div class="zeile">
+          <div><label for="m-menge">Menge</label><input type="number" id="m-menge" step="any" min="0" inputmode="decimal" required></div>
+          <div><label for="m-einheit">Einheit</label><input type="text" id="m-einheit" placeholder="Stück, Pack, kg" required></div>
+        </div>
+        <label for="m-notiz">Notiz (optional)</label>
+        <input type="text" id="m-notiz" placeholder="z. B. für Gruppe Sonnenblume">
+        <div class="aktionen">
+          <button type="submit" class="knopf">Speichern</button>
+          <button type="button" class="knopf zweit" data-reset="material">Abbrechen</button>
+        </div>
+      </form>
+    </div>
+    <div class="karte"><h2>Summe je Produkt</h2><div id="s-material"></div></div>
+    <div class="karte"><h2>Einträge</h2><div id="l-material"></div></div>
+  </section>
+
+  <!-- VORFÄLLE -->
+  <section id="tab-vorfall" hidden>
+    <div class="karte">
+      <h2 id="t-vorfall">Vorfall festhalten</h2>
+      <div class="klein" style="margin-bottom:6px">Nur Fakten: was passiert ist, wann, wer dabei war. Keine Bewertungen.</div>
+      <form id="f-vorfall" autocomplete="off">
+        <div class="zeile">
+          <div><label for="v-datum">Datum</label><input type="date" id="v-datum" required></div>
+          <div><label for="v-uhrzeit">Uhrzeit</label><input type="time" id="v-uhrzeit"></div>
+        </div>
+        <label for="v-fakten">Was ist passiert?</label>
+        <textarea id="v-fakten" placeholder="Sachlich beschreiben: Ort, Ablauf, Wortlaut, wenn bekannt"></textarea>
+        <label for="v-zeugen">Zeugen (optional)</label>
+        <input type="text" id="v-zeugen">
+        <label for="v-bezug">Bezug (optional)</label>
+        <input type="text" id="v-bezug" placeholder="z. B. Dienstanweisung vom 12.03., Dienstplan">
+        <div class="aktionen">
+          <button type="button" class="knopf zweit mikro" data-diktat="v-fakten">🎤 Diktieren</button>
+          <button type="submit" class="knopf">Speichern</button>
+          <button type="button" class="knopf zweit" data-reset="vorfall">Abbrechen</button>
+        </div>
+      </form>
+    </div>
+    <div class="karte"><h2>Einträge</h2><div id="l-vorfall"></div></div>
+  </section>
+
+  <!-- SICHERN -->
+  <section id="tab-sichern" hidden>
+    <div class="karte">
+      <h2>Sichern und wiederherstellen</h2>
+      <div class="text">Deine Einträge liegen nur in diesem Browser auf diesem iPhone. Verlass dich nicht darauf, dass ein Gerätebackup sie sicher enthält. Exportiere deshalb regelmäßig eine Datei und speichere sie in Dateien → iCloud Drive.</div>
+      <div class="aktionen">
+        <button class="knopf" id="exp-json">Gesamte Sicherung (.json)</button>
+        <button class="knopf zweit" id="exp-txt">Berichtsheft als Text (.txt)</button>
+      </div>
+      <label for="imp-datei">Sicherung wiederherstellen (.json)</label>
+      <input type="file" id="imp-datei" accept=".json,application/json">
+      <div class="klein" style="margin-top:12px">Tipp: In Safari auf „Teilen → Zum Home-Bildschirm“ tippen, dann startet die App wie eine normale App.</div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+const KEY = 'arbeitsbuch-v1';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const heute = () => new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD in lokaler Zeit
+const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const datumDe = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}`; };
+
+let daten = laden();
+let bearbeitet = { bericht: null, material: null, vorfall: null };
+
+function laden() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d) return { berichte: d.berichte || [], material: d.material || [], vorfaelle: d.vorfaelle || [] };
+  } catch (e) {}
+  return { berichte: [], material: [], vorfaelle: [] };
+}
+function speichern() { localStorage.setItem(KEY, JSON.stringify(daten)); }
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+
+// Tabs
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('aktiv', x === b));
+  document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== 'tab-' + b.dataset.tab);
+});
+
+// Spracheingabe (Web Speech, Deutsch)
+document.querySelectorAll('[data-diktat]').forEach(btn => btn.onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert('Spracheingabe ist in diesem Browser nicht verfügbar. Nutze stattdessen das Mikrofon auf der iPhone-Tastatur.'); return; }
+  const r = new SR();
+  r.lang = 'de-DE'; r.interimResults = false; r.continuous = false;
+  const ziel = $(btn.dataset.diktat);
+  btn.classList.add('aktiv');
+  r.onresult = e => {
+    const t = e.results[0][0].transcript;
+    ziel.value = ziel.value ? ziel.value.trimEnd() + ' ' + t : t;
+  };
+  r.onend = r.onerror = () => btn.classList.remove('aktiv');
+  r.start();
+});
+
+// Konfiguration je Bereich
+const bereiche = {
+  bericht: {
+    arr: () => daten.berichte, form: 'f-bericht', liste: 'l-bericht', titel: 't-bericht',
+    felder: {
+      datum: 'b-datum', von: 'b-von', bis: 'b-bis', text: 'b-text'
+    },
+    standard: () => ({ datum: heute(), von: '', bis: '', text: '' }),
+    sortiere: (a, b) => (b.datum + (b.von || '')).localeCompare(a.datum + (a.von || '')),
+    zeile: e => `
+      <div class="eintrag">
+        <div class="kopf"><span>${datumDe(e.datum)}${e.von ? ' · ' + esc(e.von) + (e.bis ? '–' + esc(e.bis) : '') : ''}</span></div>
+        <div class="text">${esc(e.text)}</div>
+        <div class="aktionen"><button class="knopf zweit" data-aktion="edit">Ändern</button><button class="knopf gefahr" data-aktion="del">Löschen</button></div>
+      </div>`,
+    fehlt: e => !e.text
+  },
+  material: {
+    arr: () => daten.material, form: 'f-material', liste: 'l-material', titel: 't-material',
+    felder: { datum: 'm-datum', produkt: 'm-produkt', menge: 'm-menge', einheit: 'm-einheit', notiz: 'm-notiz' },
+    standard: () => ({ datum: heute(), produkt: '', menge: '', einheit: '', notiz: '' }),
+    sortiere: (a, b) => b.datum.localeCompare(a.datum),
+    zeile: e => `
+      <div class="eintrag">
+        <div class="kopf"><span>${datumDe(e.datum)}</span></div>
+        <div><strong>${esc(e.produkt)}</strong>: ${esc(e.menge)} ${esc(e.einheit)}</div>
+        ${e.notiz ? `<div class="klein">${esc(e.notiz)}</div>` : ''}
+        <div class="aktionen"><button class="knopf zweit" data-aktion="edit">Ändern</button><button class="knopf gefahr" data-aktion="del">Löschen</button></div>
+      </div>`,
+    fehlt: e => !e.produkt || e.menge === ''
+  },
+  vorfall: {
+    arr: () => daten.vorfaelle, form: 'f-vorfall', liste: 'l-vorfall', titel: 't-vorfall',
+    felder: { datum: 'v-datum', uhrzeit: 'v-uhrzeit', fakten: 'v-fakten', zeugen: 'v-zeugen', bezug: 'v-bezug' },
+    standard: () => ({ datum: heute(), uhrzeit: '', fakten: '', zeugen: '', bezug: '' }),
+    sortiere: (a, b) => (b.datum + (b.uhrzeit || '')).localeCompare(a.datum + (a.uhrzeit || '')),
+    zeile: e => `
+      <div class="eintrag">
+        <div class="kopf"><span>${datumDe(e.datum)}${e.uhrzeit ? ' · ' + esc(e.uhrzeit) + ' Uhr' : ''}</span></div>
+        <div class="text">${esc(e.fakten)}</div>
+        ${e.zeugen ? `<div class="klein">Zeugen: ${esc(e.zeugen)}</div>` : ''}
+        ${e.bezug ? `<div class="klein">Bezug: ${esc(e.bezug)}</div>` : ''}
+        <div class="aktionen"><button class="knopf zweit" data-aktion="edit">Ändern</button><button class="knopf gefahr" data-aktion="del">Löschen</button></div>
+      </div>`,
+    fehlt: e => !e.fakten
+  }
+};
+
+function formularLesen(kind) {
+  const c = bereiche[kind], e = {};
+  for (const [feld, id] of Object.entries(c.felder)) e[feld] = $(id).value;
+  if (kind === 'material') e.menge = e.menge === '' ? '' : Number(e.menge);
+  return e;
+}
+function formularFuellen(kind, e) {
+  const c = bereiche[kind];
+  for (const [feld, id] of Object.entries(c.felder)) $(id).value = e[feld] ?? '';
+}
+function zuruecksetzen(kind) {
+  bearbeitet[kind] = null;
+  formularFuellen(kind, bereiche[kind].standard());
+  $(bereiche[kind].titel).textContent = { bericht: 'Neuer Eintrag', material: 'Verbrauch eintragen', vorfall: 'Vorfall festhalten' }[kind];
+}
+function listeZeichnen(kind) {
+  const c = bereiche[kind];
+  const liste = [...c.arr()].sort(c.sortiere);
+  $(c.liste).innerHTML = liste.length
+    ? liste.map(c.zeile).join('')
+    : '<div class="leer">Noch keine Einträge.</div>';
+  // Edit/Delete über Delegation, IDs am Eintrag
+  $(c.liste).querySelectorAll('.eintrag').forEach((el, i) => el.dataset.id = liste[i].id);
+}
+function materialSummen() {
+  const summen = {};
+  daten.material.forEach(e => {
+    const k = e.produkt.trim().toLowerCase() + '|' + e.einheit.trim().toLowerCase();
+    if (!summen[k]) summen[k] = { produkt: e.produkt.trim(), einheit: e.einheit.trim(), menge: 0 };
+    summen[k].menge += Number(e.menge) || 0;
+  });
+  const werte = Object.values(summen).sort((a, b) => a.produkt.localeCompare(b.produkt, 'de'));
+  $('s-material').innerHTML = werte.length
+    ? werte.map(s => `<div class="summe"><span>${esc(s.produkt)}</span><span>${s.menge.toLocaleString('de-DE')} ${esc(s.einheit)}</span></div>`).join('')
+    : '<div class="leer">Noch nichts verbraucht eingetragen.</div>';
+}
+function alleZeichnen() {
+  Object.keys(bereiche).forEach(listeZeichnen);
+  materialSummen();
+}
+
+// Speichern, Ändern, Löschen über Delegation
+Object.entries(bereiche).forEach(([kind, c]) => {
+  $(c.form).onsubmit = ev => {
+    ev.preventDefault();
+    const e = formularLesen(kind);
+    if (c.fehlt(e)) return;
+    e.id = bearbeitet[kind] || neueId();
+    e.geaendert = new Date().toISOString();
+    const arr = c.arr();
+    const i = arr.findIndex(x => x.id === e.id);
+    if (i >= 0) arr[i] = e; else arr.push(e);
+    speichern();
+    zuruecksetzen(kind);
+    alleZeichnen();
+  };
+  $(c.liste).onclick = ev => {
+    const knopf = ev.target.closest('[data-aktion]');
+    if (!knopf) return;
+    const id = knopf.closest('.eintrag').dataset.id;
+    const arr = c.arr();
+    const e = arr.find(x => x.id === id);
+    if (!e) return;
+    if (knopf.dataset.aktion === 'edit') {
+      bearbeitet[kind] = id;
+      formularFuellen(kind, e);
+      $(c.titel).textContent = 'Eintrag ändern';
+      $(c.form).scrollIntoView({ behavior: 'smooth' });
+    } else if (knopf.dataset.aktion === 'del') {
+      if (!confirm('Diesen Eintrag wirklich löschen? Das lässt sich nicht rückgängig machen.')) return;
+      arr.splice(arr.indexOf(e), 1);
+      speichern();
+      if (bearbeitet[kind] === id) zuruecksetzen(kind);
+      alleZeichnen();
+    }
+  };
+});
+document.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => zuruecksetzen(b.dataset.reset));
+
+// Sichern
+function herunterladen(dateiname, inhalt, typ) {
+  const url = URL.createObjectURL(new Blob([inhalt], { type: typ }));
+  const a = document.createElement('a');
+  a.href = url; a.download = dateiname;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$('exp-json').onclick = () => herunterladen(`arbeitsbuch-${heute()}.json`, JSON.stringify(daten, null, 2), 'application/json');
+$('exp-txt').onclick = () => {
+  const zeilen = [...daten.berichte].sort((a, b) => a.datum.localeCompare(b.datum) || (a.von || '').localeCompare(b.von || ''))
+    .map(e => `${datumDe(e.datum)}${e.von ? ' ' + e.von + (e.bis ? '–' + e.bis : '') : ''}\n${e.text}\n`);
+  herunterladen(`berichtsheft-${heute()}.txt`, zeilen.join('\n') || 'Noch keine Einträge.', 'text/plain');
+};
+$('imp-datei').onchange = ev => {
+  const datei = ev.target.files[0];
+  if (!datei) return;
+  const leser = new FileReader();
+  leser.onload = () => {
+    try {
+      const neu = JSON.parse(leser.result);
+      let hinzu = 0;
+      for (const k of ['berichte', 'material', 'vorfaelle']) {
+        (neu[k] || []).forEach(e => {
+          if (!daten[k].some(x => x.id === e.id)) { daten[k].push(e); hinzu++; }
+        });
+      }
+      speichern(); alleZeichnen();
+      alert(`Wiederhergestellt: ${hinzu} neue Einträge. Vorhandene blieben unverändert.`);
+    } catch (e) {
+      alert('Diese Datei konnte nicht gelesen werden.');
+    }
+    ev.target.value = '';
+  };
+  leser.readAsText(datei);
+};
+
+// Start
+Object.keys(bereiche).forEach(zuruecksetzen);
+alleZeichnen();
+</script>
+</body>
+</html>
