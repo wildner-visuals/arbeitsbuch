@@ -43,6 +43,15 @@
   .summe { display:flex; justify-content:space-between; padding:6px 0; border-top:1px solid var(--hell); }
   .summe:first-of-type { border-top:none; }
   #sichern-panel[hidden] { display:none; }
+  .fotos { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .fotos:empty { display:none; }
+  .fotos .bild { position:relative; width:84px; height:84px; }
+  .fotos .bild img, .fotos img.mini { width:84px; height:84px; object-fit:cover; border-radius:8px; display:block; }
+  .fotos img.mini { cursor:zoom-in; }
+  .fotos .x { position:absolute; top:3px; right:3px; background:rgba(0,0,0,.65); color:#fff; border:none; border-radius:50%; width:24px; height:24px; font-size:14px; line-height:24px; padding:0; }
+  #vollbild { position:fixed; inset:0; background:rgba(0,0,0,.92); display:flex; align-items:center; justify-content:center; z-index:50; padding:12px; }
+  #vollbild[hidden] { display:none; }
+  #vollbild img { max-width:100%; max-height:100%; border-radius:6px; }
   .fuss { text-align:center; margin-top:8px; }
   .fuss button { background:none; border:none; color:var(--muted); font-size:14px; text-decoration:underline; padding:8px; }
 </style>
@@ -52,6 +61,8 @@
   <h1>Arbeitsbuch</h1>
   <div class="heute" id="heute"></div>
 </header>
+
+<div id="vollbild" hidden><img id="vollbild-bild" alt=""></div>
 
 <main>
   <div class="karte">
@@ -96,6 +107,9 @@
         <input type="text" id="b-zeugen">
         <label for="b-bezug">Bezug (optional)</label>
         <input type="text" id="b-bezug" placeholder="z. B. Dienstanweisung, Dienstplan">
+        <label for="b-fotos">Fotos (optional)</label>
+        <input type="file" id="b-fotos" accept="image/*" multiple>
+        <div class="fotos" id="b-fotovorschau"></div>
         <div class="aktionen"><button type="button" class="knopf zweit" data-diktat="b-fakten">🎤 Diktieren</button></div>
       </div>
 
@@ -183,9 +197,50 @@ document.querySelectorAll('.typen button').forEach(b => b.onclick = () => {
   typWaehlen(b.dataset.typ);
 });
 
+// --- Fotos (Schwarzes Buch) ---
+let fotosAktuell = [];
+function fotoVorschau() {
+  $('b-fotovorschau').innerHTML = fotosAktuell.map((src, i) =>
+    `<div class="bild"><img src="${src}" alt=""><button type="button" class="x" data-foto-weg="${i}" aria-label="Foto entfernen">×</button></div>`).join('');
+}
+$('b-fotovorschau').onclick = ev => {
+  const knopf = ev.target.closest('[data-foto-weg]');
+  if (!knopf) return;
+  fotosAktuell.splice(Number(knopf.dataset.fotoWeg), 1);
+  fotoVorschau();
+};
+// Bild verkleinern (max. 1280 px, JPEG), damit der Speicher reicht
+function bildVerkleinern(datei) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(datei);
+    const img = new Image();
+    img.onload = () => {
+      const f = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * f);
+      c.height = Math.round(img.naturalHeight * f);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.75));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Bild nicht lesbar')); };
+    img.src = url;
+  });
+}
+$('b-fotos').onchange = async ev => {
+  for (const datei of ev.target.files) {
+    try { fotosAktuell.push(await bildVerkleinern(datei)); }
+    catch (e) { alert(`„${datei.name}“ konnte nicht geladen werden.`); }
+  }
+  ev.target.value = '';
+  fotoVorschau();
+};
+
 function formularLeeren() {
   bearbeitetId = null;
   Object.values(FELDER).forEach(f => Object.values(f).forEach(id => $(id).value = ''));
+  fotosAktuell = [];
+  fotoVorschau();
   $('speichern-knopf').textContent = 'Speichern';
   $('abbrechen-knopf').hidden = true;
 }
@@ -193,6 +248,8 @@ function formularFuellen(e) {
   bearbeitetId = e.id;
   Object.values(FELDER).forEach(f => Object.values(f).forEach(id => $(id).value = ''));
   for (const [feld, id] of Object.entries(FELDER[e.typ])) $(id).value = e[feld] ?? '';
+  fotosAktuell = [...(e.fotos || [])];
+  fotoVorschau();
   typWaehlen(e.typ);
   $('speichern-knopf').textContent = 'Änderung speichern';
   $('abbrechen-knopf').hidden = false;
@@ -221,9 +278,17 @@ $('f-eintrag').onsubmit = ev => {
   e.id = bearbeitetId || neueId();
   e.datum = vorhandener ? vorhandener.datum : heute();
   e.geaendert = new Date().toISOString();
-  const i = eintraege.findIndex(x => x.id === e.id);
-  if (i >= 0) eintraege[i] = e; else eintraege.push(e);
-  speichern();
+  if (typ === 'buch' && fotosAktuell.length) e.fotos = fotosAktuell.slice();
+  const neu = eintraege.slice();
+  const i = neu.findIndex(x => x.id === e.id);
+  if (i >= 0) neu[i] = e; else neu.push(e);
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ version: 2, eintraege: neu }));
+  } catch (err) {
+    alert('Der Speicher des Geräts ist voll. Bitte weniger oder kleinere Fotos verwenden, oder vorher eine Sicherung exportieren.');
+    return;
+  }
+  eintraege = neu;
   formularLeeren();
   alleZeichnen();
 };
@@ -254,7 +319,8 @@ function eintragHtml(e) {
   } else if (e.typ === 'verbrauch') {
     inhalt = `<div><strong>${esc(e.produkt)}</strong>: ${esc(e.menge)} ${esc(e.einheit)}</div>${e.notiz ? `<div class="klein">${esc(e.notiz)}</div>` : ''}`;
   } else {
-    inhalt = `<div class="kopf"><span>${e.uhrzeit ? esc(e.uhrzeit) + ' Uhr' : ''}</span></div><div class="text">${esc(e.fakten)}</div>${e.zeugen ? `<div class="klein">Zeugen: ${esc(e.zeugen)}</div>` : ''}${e.bezug ? `<div class="klein">Bezug: ${esc(e.bezug)}</div>` : ''}`;
+    const fotos = e.fotos?.length ? `<div class="fotos">${e.fotos.map(src => `<img class="mini" src="${src}" alt="Foto">`).join('')}</div>` : '';
+    inhalt = `<div class="kopf"><span>${e.uhrzeit ? esc(e.uhrzeit) + ' Uhr' : ''}</span></div><div class="text">${esc(e.fakten)}</div>${e.zeugen ? `<div class="klein">Zeugen: ${esc(e.zeugen)}</div>` : ''}${e.bezug ? `<div class="klein">Bezug: ${esc(e.bezug)}</div>` : ''}${fotos}`;
   }
   return `<div class="eintrag" data-id="${esc(e.id)}">
     <div class="kopf"><span class="badge">${TYPEN[e.typ]}</span></div>
@@ -284,8 +350,9 @@ function summenZeichnen() {
 }
 function alleZeichnen() { heuteZeichnen(); summenZeichnen(); }
 
-// Ändern / Löschen
+// Foto groß anzeigen
 $('liste-heute').onclick = ev => {
+  if (ev.target.matches('img.mini')) { $('vollbild-bild').src = ev.target.src; $('vollbild').hidden = false; return; }
   const knopf = ev.target.closest('[data-aktion]');
   if (!knopf) return;
   const id = knopf.closest('.eintrag').dataset.id;
@@ -301,6 +368,8 @@ $('liste-heute').onclick = ev => {
     alleZeichnen();
   }
 };
+
+$('vollbild').onclick = () => { $('vollbild').hidden = true; $('vollbild-bild').src = ''; };
 
 // --- Sichern ---
 $('sichern-umschalten').onclick = () => { $('sichern-panel').hidden = !$('sichern-panel').hidden; };
