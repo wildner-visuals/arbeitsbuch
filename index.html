@@ -54,6 +54,11 @@
   #vollbild img { max-width:100%; max-height:100%; border-radius:6px; }
   .fuss { text-align:center; margin-top:8px; }
   .fuss button { background:none; border:none; color:var(--muted); font-size:14px; text-decoration:underline; padding:8px; }
+  .tagnav { display:flex; gap:6px; align-items:center; margin-bottom:10px; }
+  .tagnav button { padding:9px 12px; border:none; border-radius:10px; background:var(--hell); color:var(--text); font-size:15px; }
+  .tagnav input[type=date] { flex:1 1 0; min-width:0; height:42px; font:inherit; font-size:15px; padding:6px; border:1px solid #d1d5db; border-radius:10px; background:#fff; color:var(--text); }
+  .tagliste button { display:flex; justify-content:space-between; width:100%; padding:11px 12px; margin-bottom:6px; border:none; border-radius:10px; background:var(--hell); color:var(--text); font-size:15px; }
+  .tagliste button.aktiv { background:var(--akzent); color:#fff; }
 </style>
 </head>
 <body>
@@ -121,8 +126,19 @@
   </div>
 
   <div class="karte">
-    <h2>Heute</h2>
+    <div class="tagnav">
+      <button type="button" id="tag-zurueck" aria-label="Vorheriger Tag">‹</button>
+      <input type="date" id="tag-wahl" aria-label="Tag wählen">
+      <button type="button" id="tag-vor" aria-label="Nächster Tag">›</button>
+    </div>
+    <div class="aktionen" style="margin:0 0 10px"><button type="button" class="knopf zweit" id="tag-heute">Heute</button></div>
+    <h2 id="tag-titel">Heute</h2>
     <div id="liste-heute"></div>
+  </div>
+
+  <div class="karte" id="verlauf-karte">
+    <h2>Frühere Tage</h2>
+    <div class="tagliste" id="verlauf"></div>
   </div>
 
   <div class="karte" id="verbrauch-karte">
@@ -179,6 +195,7 @@ function laden() {
   return [];
 }
 let eintraege = laden();
+let ansichtTag = heute(); // der Tag, dessen Einträge gerade angezeigt werden
 function speichern() { localStorage.setItem(KEY, JSON.stringify({ version: 2, eintraege })); }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 
@@ -276,9 +293,9 @@ $('f-eintrag').onsubmit = ev => {
   if (!gueltig(e)) { alert('Bitte die Pflichtfelder ausfüllen.'); return; }
   const vorhandener = bearbeitetId && eintraege.find(x => x.id === bearbeitetId);
   e.id = bearbeitetId || neueId();
-  e.datum = vorhandener ? vorhandener.datum : heute();
   e.geaendert = new Date().toISOString();
   if (typ === 'buch' && fotosAktuell.length) e.fotos = fotosAktuell.slice();
+  if (!vorhandener) e.datum = ansichtTag; // neue Einträge landen am angezeigten Tag
   const neu = eintraege.slice();
   const i = neu.findIndex(x => x.id === e.id);
   if (i >= 0) neu[i] = e; else neu.push(e);
@@ -331,11 +348,42 @@ function eintragHtml(e) {
 
 function heuteZeichnen() {
   $('heute').textContent = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const liste = eintraege.filter(e => e.datum === heute()).sort(SORT);
+  const istHeute = ansichtTag === heute();
+  $('tag-titel').textContent = istHeute ? 'Heute' : 'Einträge vom ' + datumDe(ansichtTag);
+  $('tag-wahl').value = ansichtTag;
+  const liste = eintraege.filter(e => e.datum === ansichtTag).sort(SORT);
   $('liste-heute').innerHTML = liste.length
     ? liste.map(eintragHtml).join('')
-    : '<div class="leer">Heute noch nichts eingetragen.</div>';
+    : `<div class="leer">${istHeute ? 'Heute' : 'An diesem Tag'} noch nichts eingetragen.</div>`;
 }
+function tagVerschieben(tage) {
+  const d = new Date(ansichtTag + 'T12:00:00');
+  d.setDate(d.getDate() + tage);
+  ansichtTag = d.toLocaleDateString('sv-SE');
+  heuteZeichnen();
+}
+function tagWaehlen(iso) {
+  if (!iso) return;
+  ansichtTag = iso;
+  heuteZeichnen();
+  verlaufZeichnen();
+}
+$('tag-zurueck').onclick = () => tagVerschieben(-1);
+$('tag-vor').onclick = () => tagVerschieben(1);
+$('tag-heute').onclick = () => tagWaehlen(heute());
+$('tag-wahl').onchange = ev => tagWaehlen(ev.target.value);
+function verlaufZeichnen() {
+  const tage = {};
+  eintraege.forEach(e => { if (e.datum) tage[e.datum] = (tage[e.datum] || 0) + 1; });
+  const liste = Object.keys(tage).sort().reverse();
+  $('verlauf').innerHTML = liste.length
+    ? liste.map(t => `<button type="button" class="${t === ansichtTag ? 'aktiv' : ''}" data-tag="${t}"><span>${datumDe(t)}</span><span>${tage[t]} ${tage[t] === 1 ? 'Eintrag' : 'Einträge'}</span></button>`).join('')
+    : '<div class="leer">Noch keine Einträge.</div>';
+}
+$('verlauf').onclick = ev => {
+  const knopf = ev.target.closest('[data-tag]');
+  if (knopf) tagWaehlen(knopf.dataset.tag);
+};
 function summenZeichnen() {
   const summen = {};
   eintraege.filter(e => e.typ === 'verbrauch').forEach(e => {
@@ -348,7 +396,7 @@ function summenZeichnen() {
     ? werte.map(s => `<div class="summe"><span>${esc(s.produkt)}</span><span>${s.menge.toLocaleString('de-DE')} ${esc(s.einheit)}</span></div>`).join('')
     : '<div class="leer">Noch kein Verbrauch eingetragen.</div>';
 }
-function alleZeichnen() { heuteZeichnen(); summenZeichnen(); }
+function alleZeichnen() { heuteZeichnen(); summenZeichnen(); verlaufZeichnen(); }
 
 // Foto groß anzeigen
 $('liste-heute').onclick = ev => {
@@ -407,7 +455,14 @@ $('imp-datei').onchange = ev => {
 };
 
 // Tag wechselt, wenn die App wieder geöffnet wird
-document.addEventListener('visibilitychange', () => { if (!document.hidden) alleZeichnen(); });
+let letzterHeute = heute();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  // Stand die Ansicht auf dem alten „heute“ und ist der Tag inzwischen gewechselt, auf den neuen Tag springen
+  if (ansichtTag === letzterHeute) ansichtTag = heute();
+  letzterHeute = heute();
+  alleZeichnen();
+});
 
 // Start
 typWaehlen('aktivitaet');
