@@ -115,7 +115,7 @@
         <label for="b-fotos">Fotos (optional)</label>
         <input type="file" id="b-fotos" accept="image/*" multiple>
         <div class="fotos" id="b-fotovorschau"></div>
-        <div class="aktionen"><button type="button" class="knopf zweit" data-diktat="b-fakten">🎤 Diktieren</button></div>
+        <div class="aktionen"><button type="button" class="knopf zweit" data-diktat="b-fakten">🎤 Diktieren</button><button type="button" class="knopf zweit" id="buch-alle-knopf">Alle Einträge lesen</button></div>
       </div>
 
       <div class="aktionen">
@@ -139,6 +139,13 @@
   <div class="karte" id="verlauf-karte">
     <h2>Frühere Tage</h2>
     <div class="tagliste" id="verlauf"></div>
+  </div>
+
+  <div class="karte" id="buch-alle" hidden>
+    <h2>Schwarzes Buch: alle Einträge</h2>
+    <div class="klein" style="margin-bottom:8px">Chronologisch, nur zum Lesen. Ändern und Löschen geht hier nicht.</div>
+    <div id="buch-alle-liste"></div>
+    <div class="aktionen"><button type="button" class="knopf zweit" id="buch-alle-zu">Schließen</button></div>
   </div>
 
   <div class="karte" id="verbrauch-karte">
@@ -418,6 +425,34 @@ $('liste-heute').onclick = ev => {
 };
 
 $('vollbild').onclick = () => { $('vollbild').hidden = true; $('vollbild-bild').src = ''; };
+
+// --- Schwarzes Buch: alle Einträge, nur lesen ---
+function buchAlleZeichnen() {
+  const liste = eintraege
+    .filter(e => e.typ === 'buch')
+    .sort((a, b) => (a.datum || '').localeCompare(b.datum || '') || (a.uhrzeit || '').localeCompare(b.uhrzeit || ''));
+  $('buch-alle-liste').innerHTML = liste.length
+    ? liste.map(e => {
+        const fotos = e.fotos?.length ? `<div class="fotos">${e.fotos.map(src => `<img class="mini" src="${src}" alt="Foto">`).join('')}</div>` : '';
+        return `<div class="eintrag">
+          <div class="kopf"><span>${datumDe(e.datum)}${e.uhrzeit ? ', ' + esc(e.uhrzeit) + ' Uhr' : ''}</span></div>
+          <div class="text">${esc(e.fakten)}</div>
+          ${e.zeugen ? `<div class="klein">Zeugen: ${esc(e.zeugen)}</div>` : ''}
+          ${e.bezug ? `<div class="klein">Bezug: ${esc(e.bezug)}</div>` : ''}
+          ${fotos}
+        </div>`;
+      }).join('')
+    : '<div class="leer">Noch keine Einträge im Schwarzen Buch.</div>';
+}
+$('buch-alle-knopf').onclick = () => {
+  buchAlleZeichnen();
+  $('buch-alle').hidden = false;
+  $('buch-alle').scrollIntoView({ behavior: 'smooth' });
+};
+$('buch-alle-zu').onclick = () => { $('buch-alle').hidden = true; };
+$('buch-alle-liste').onclick = ev => {
+  if (ev.target.matches('img.mini')) { $('vollbild-bild').src = ev.target.src; $('vollbild').hidden = false; }
+};
 
 // --- Sichern ---
 $('sichern-umschalten').onclick = () => { $('sichern-panel').hidden = !$('sichern-panel').hidden; };
