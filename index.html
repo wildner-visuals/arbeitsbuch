@@ -19,7 +19,7 @@
   .karte { background:var(--card); border-radius:14px; padding:14px; margin-bottom:12px; box-shadow:0 1px 2px rgba(0,0,0,.05); }
   .karte h2 { font-size:17px; margin:0 0 10px; }
   .typen { display:flex; gap:6px; margin-bottom:12px; }
-  .typen button { flex:1 1 0; min-width:0; padding:11px 6px; border:none; border-radius:10px; background:var(--hell); color:var(--text); font-size:15px; }
+  .typen button { flex:1 1 0; min-width:0; padding:11px 4px; border:none; border-radius:10px; background:var(--hell); color:var(--text); font-size:15px; line-height:1.2; }
   .typen button.aktiv { background:var(--akzent); color:#fff; }
   label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
   input, textarea { width:100%; min-width:0; max-width:100%; display:block; font:inherit; font-size:16px; padding:10px; border:1px solid #d1d5db; border-radius:10px; background:#fff; color:var(--text); -webkit-appearance:none; appearance:none; }
@@ -55,7 +55,12 @@
   .fuss { text-align:center; margin-top:8px; }
   .fuss button { background:none; border:none; color:var(--muted); font-size:14px; text-decoration:underline; padding:8px; }
   .tagnav { display:flex; gap:6px; align-items:center; margin-bottom:10px; }
-  .tagnav button { padding:9px 12px; border:none; border-radius:10px; background:var(--hell); color:var(--text); font-size:15px; }
+  .tagnav button { height:42px; padding:0 12px; border:none; border-radius:10px; background:var(--hell); color:var(--text); font-size:15px; }
+  #speichern-knopf { width:100%; padding:13px; font-size:16px; font-weight:600; }
+  .klein + .klein { margin-top:2px; }
+  #buch-alle .aktionen button { width:100%; padding:12px; }
+  .eintrag .aktionen { margin-top:8px; }
+  .eintrag .aktionen button.knopf { padding:7px 12px; font-size:14px; }
   .tagnav input[type=date] { flex:1 1 0; min-width:0; height:42px; font:inherit; font-size:15px; padding:6px; border:1px solid #d1d5db; border-radius:10px; background:#fff; color:var(--text); }
   .tagliste button { display:flex; justify-content:space-between; width:100%; padding:11px 12px; margin-bottom:6px; border:none; border-radius:10px; background:var(--hell); color:var(--text); font-size:15px; }
   .tagliste button.aktiv { background:var(--akzent); color:#fff; }
@@ -130,8 +135,8 @@
       <button type="button" id="tag-zurueck" aria-label="Vorheriger Tag">‹</button>
       <input type="date" id="tag-wahl" aria-label="Tag wählen">
       <button type="button" id="tag-vor" aria-label="Nächster Tag">›</button>
+      <button type="button" id="tag-heute">Heute</button>
     </div>
-    <div class="aktionen" style="margin:0 0 10px"><button type="button" class="knopf zweit" id="tag-heute">Heute</button></div>
     <h2 id="tag-titel">Heute</h2>
     <div id="liste-heute"></div>
   </div>
