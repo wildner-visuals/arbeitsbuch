@@ -172,12 +172,15 @@
       <button class="knopf" id="exp-json">Gesamte Sicherung (.json)</button>
       <button class="knopf zweit" id="exp-txt">Berichtsheft als Text (.txt)</button>
     </div>
+    <div class="aktionen"><button class="knopf" id="cloud-abgleich">Mit Cloud abgleichen (nur Pan)</button></div>
+    <div class="klein" id="cloud-status"></div>
     <label for="imp-datei">Sicherung wiederherstellen (.json)</label>
     <input type="file" id="imp-datei" accept=".json,application/json">
     <div class="klein" style="margin-top:12px">Tipp: In Safari auf „Teilen → Zum Home-Bildschirm“ tippen, dann startet die App wie eine normale App.</div>
   </div>
 </main>
 
+<script src="cloud.js"></script>
 <script>
 const KEY = 'arbeitsbuch-v2';
 const ALT_KEY = 'arbeitsbuch-v1';
@@ -213,7 +216,10 @@ function laden() {
 }
 let eintraege = laden();
 let ansichtTag = heute(); // der Tag, dessen Einträge gerade angezeigt werden
-function speichern() { localStorage.setItem(KEY, JSON.stringify({ version: 2, eintraege })); }
+function speichern() { localStorage.setItem(KEY, JSON.stringify({ version: 2, eintraege })); if (window.ArbeitsCloud) ArbeitsCloud.spaeter(); }
+// Schnittstelle für cloud.js (ohne Hochladen, damit kein Schleifen entsteht)
+window.arbeitsbuchStand = () => eintraege;
+window.arbeitsbuchSetzen = liste => { eintraege = liste; localStorage.setItem(KEY, JSON.stringify({ version: 2, eintraege })); alleZeichnen(); };
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 
 // --- Typ-Auswahl und Formular ---
@@ -488,6 +494,11 @@ $('exp-txt').onclick = () => {
     .sort((a, b) => a.datum.localeCompare(b.datum) || (a.von || '').localeCompare(b.von || ''))
     .map(e => `${datumDe(e.datum)}${e.von ? ' ' + e.von + (e.bis ? '–' + e.bis : '') : ''}\n${e.text}\n`);
   herunterladen(`berichtsheft-${heute()}.txt`, zeilen.join('\n') || 'Noch keine Einträge.', 'text/plain');
+};
+$('cloud-abgleich').onclick = async () => {
+  $('cloud-status').textContent = 'Gleiche ab …';
+  try { $('cloud-status').textContent = await ArbeitsCloud.abgleichen(); }
+  catch (e) { $('cloud-status').textContent = e.message; }
 };
 $('imp-datei').onchange = ev => {
   const datei = ev.target.files[0];
