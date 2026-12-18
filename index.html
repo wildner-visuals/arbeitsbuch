@@ -23,7 +23,7 @@
   .typen button.aktiv { background:var(--akzent); color:#fff; }
   label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
   input, textarea { width:100%; min-width:0; max-width:100%; display:block; font:inherit; font-size:16px; padding:10px; border:1px solid #d1d5db; border-radius:10px; background:#fff; color:var(--text); -webkit-appearance:none; appearance:none; }
-  input[type=time] { height:44px; }
+  input[type=time], input[type=date] { height:44px; }
   textarea { min-height:100px; resize:vertical; }
   .zeile { display:flex; gap:8px; }
   .zeile > * { flex:1 1 0; min-width:0; }
@@ -109,10 +109,14 @@
       <!-- Schwarzes Buch -->
       <div class="feldgruppe" data-gruppe="buch" hidden>
         <div class="klein" style="margin-bottom:4px">Nur Fakten: was passiert ist, wann, wer dabei war. Keine Bewertungen.</div>
-        <label for="b-uhrzeit">Uhrzeit</label>
-        <input type="time" id="b-uhrzeit">
+        <div class="zeile">
+          <div><label for="b-datum">Datum</label><input type="date" id="b-datum"></div>
+          <div><label for="b-uhrzeit">Uhrzeit</label><input type="time" id="b-uhrzeit"></div>
+        </div>
         <label for="b-fakten">Was ist passiert?</label>
         <textarea id="b-fakten" placeholder="Sachlich beschreiben: Ort, Ablauf, Wortlaut, wenn bekannt"></textarea>
+        <label for="b-person">Person, um die es geht (optional)</label>
+        <input type="text" id="b-person" placeholder="z. B. Vorname Nachname" autocomplete="off">
         <label for="b-zeugen">Zeugen (optional)</label>
         <input type="text" id="b-zeugen">
         <label for="b-bezug">Bezug (optional)</label>
@@ -149,6 +153,7 @@
   <div class="karte" id="buch-alle" hidden>
     <h2>Schwarzes Buch: alle Einträge</h2>
     <div class="klein" style="margin-bottom:8px">Chronologisch, nur zum Lesen. Ändern und Löschen geht hier nicht.</div>
+    <input type="search" id="buch-suche" placeholder="Person suchen" aria-label="Person suchen" style="margin-bottom:8px">
     <div id="buch-alle-liste"></div>
     <div class="aktionen"><button type="button" class="knopf zweit" id="buch-alle-zu">Schließen</button></div>
   </div>
@@ -185,7 +190,7 @@ const TYPEN = { aktivitaet: 'Aktivität', verbrauch: 'Verbrauch', buch: 'Schwarz
 const FELDER = {
   aktivitaet: { von: 'a-von', bis: 'a-bis', text: 'a-text' },
   verbrauch:  { produkt: 'v-produkt', menge: 'v-menge', einheit: 'v-einheit', notiz: 'v-notiz' },
-  buch:       { uhrzeit: 'b-uhrzeit', fakten: 'b-fakten', zeugen: 'b-zeugen', bezug: 'b-bezug' }
+  buch:       { uhrzeit: 'b-uhrzeit', fakten: 'b-fakten', person: 'b-person', zeugen: 'b-zeugen', bezug: 'b-bezug' }
 };
 
 // --- Daten ---
@@ -220,6 +225,7 @@ function typWaehlen(neuerTyp) {
   document.querySelectorAll('.typen button').forEach(b => b.classList.toggle('aktiv', b.dataset.typ === typ));
   document.querySelectorAll('.feldgruppe').forEach(g => g.hidden = g.dataset.gruppe !== typ);
   $('verbrauch-karte').hidden = false;
+  if (typ === 'buch' && !bearbeitetId) $('b-datum').value = ansichtTag;
 }
 document.querySelectorAll('.typen button').forEach(b => b.onclick = () => {
   if (bearbeitetId) return; // beim Ändern bleibt der Typ des Eintrags
@@ -269,6 +275,7 @@ function formularLeeren() {
   bearbeitetId = null;
   Object.values(FELDER).forEach(f => Object.values(f).forEach(id => $(id).value = ''));
   fotosAktuell = [];
+  $('b-datum').value = ansichtTag;
   fotoVorschau();
   $('speichern-knopf').textContent = 'Speichern';
   $('abbrechen-knopf').hidden = true;
@@ -277,6 +284,7 @@ function formularFuellen(e) {
   bearbeitetId = e.id;
   Object.values(FELDER).forEach(f => Object.values(f).forEach(id => $(id).value = ''));
   for (const [feld, id] of Object.entries(FELDER[e.typ])) $(id).value = e[feld] ?? '';
+  $('b-datum').value = e.datum || ansichtTag;
   fotosAktuell = [...(e.fotos || [])];
   fotoVorschau();
   typWaehlen(e.typ);
@@ -307,7 +315,8 @@ $('f-eintrag').onsubmit = ev => {
   e.id = bearbeitetId || neueId();
   e.geaendert = new Date().toISOString();
   if (typ === 'buch' && fotosAktuell.length) e.fotos = fotosAktuell.slice();
-  if (!vorhandener) e.datum = ansichtTag; // neue Einträge landen am angezeigten Tag
+  if (typ === 'buch') e.datum = $('b-datum').value || ansichtTag; // Schwarzes Buch: frei wählbares Datum, auch rückwirkend
+  else e.datum = vorhandener ? vorhandener.datum : ansichtTag; // neue Einträge landen am angezeigten Tag
   const neu = eintraege.slice();
   const i = neu.findIndex(x => x.id === e.id);
   if (i >= 0) neu[i] = e; else neu.push(e);
@@ -318,6 +327,7 @@ $('f-eintrag').onsubmit = ev => {
     return;
   }
   eintraege = neu;
+  if (typ === 'buch') ansichtTag = e.datum; // zeigt den Tag, an den der Eintrag gehört
   formularLeeren();
   alleZeichnen();
 };
@@ -433,22 +443,26 @@ $('vollbild').onclick = () => { $('vollbild').hidden = true; $('vollbild-bild').
 
 // --- Schwarzes Buch: alle Einträge, nur lesen ---
 function buchAlleZeichnen() {
+  const q = $('buch-suche').value.trim().toLowerCase();
   const liste = eintraege
     .filter(e => e.typ === 'buch')
+    .filter(e => !q || [e.person, e.zeugen].some(x => (x || '').toLowerCase().includes(q)))
     .sort((a, b) => (a.datum || '').localeCompare(b.datum || '') || (a.uhrzeit || '').localeCompare(b.uhrzeit || ''));
   $('buch-alle-liste').innerHTML = liste.length
     ? liste.map(e => {
         const fotos = e.fotos?.length ? `<div class="fotos">${e.fotos.map(src => `<img class="mini" src="${src}" alt="Foto">`).join('')}</div>` : '';
         return `<div class="eintrag">
-          <div class="kopf"><span>${datumDe(e.datum)}${e.uhrzeit ? ', ' + esc(e.uhrzeit) + ' Uhr' : ''}</span></div>
+          <div class="kopf"><strong>${datumDe(e.datum)}${e.uhrzeit ? ', ' + esc(e.uhrzeit) + ' Uhr' : ''}</strong></div>
+          ${e.person ? `<div class="klein">Person: ${esc(e.person)}</div>` : ''}
           <div class="text">${esc(e.fakten)}</div>
           ${e.zeugen ? `<div class="klein">Zeugen: ${esc(e.zeugen)}</div>` : ''}
           ${e.bezug ? `<div class="klein">Bezug: ${esc(e.bezug)}</div>` : ''}
           ${fotos}
         </div>`;
       }).join('')
-    : '<div class="leer">Noch keine Einträge im Schwarzen Buch.</div>';
+    : `<div class="leer">${q ? `Keine Einträge zu „${esc(q)}“.` : 'Noch keine Einträge im Schwarzen Buch.'}</div>`;
 }
+$('buch-suche').oninput = buchAlleZeichnen;
 $('buch-alle-knopf').onclick = () => {
   buchAlleZeichnen();
   $('buch-alle').hidden = false;
