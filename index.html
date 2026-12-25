@@ -310,7 +310,7 @@ function typWaehlen(neuerTyp) {
   document.querySelectorAll('.typen button').forEach(b => b.classList.toggle('aktiv', b.dataset.typ === typ));
   document.querySelectorAll('.feldgruppe').forEach(g => g.hidden = g.dataset.gruppe !== typ);
   $('verbrauch-karte').hidden = false;
-  if (typ === 'buch' && !bearbeitetId) $('b-datum').value = ansichtTag;
+  if (typ === 'buch' && !bearbeitetId && !$('b-datum').value) $('b-datum').value = ansichtTag; // ein gewähltes Datum bleibt beim Reiterwechsel
 }
 document.querySelectorAll('.typen button').forEach(b => b.onclick = () => {
   if (bearbeitetId) return; // beim Ändern bleibt der Typ des Eintrags
