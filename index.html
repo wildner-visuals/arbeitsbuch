@@ -383,7 +383,7 @@ function formularLeeren(nurTyp) {
   if (!warAenderung) try { localStorage.removeItem(ENTWURF); } catch (e) {}
   (gezielt ? [FELDER[nurTyp]] : Object.values(FELDER)).forEach(f => Object.values(f).forEach(id => $(id).value = ''));
   if (!gezielt || nurTyp === 'buch') fotosAktuell = [];
-  $('b-datum').value = ansichtTag;
+  if (!gezielt || nurTyp === 'buch') $('b-datum').value = ansichtTag; // sonst bleibt das Datum des angefangenen Buch-Eintrags
   fotoVorschau();
   $('speichern-knopf').textContent = 'Speichern';
   $('abbrechen-knopf').hidden = true;
