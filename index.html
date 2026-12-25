@@ -43,7 +43,10 @@
   .text { white-space:pre-wrap; line-height:1.4; }
   .klein { font-size:13px; color:var(--muted); }
   .leer { color:var(--muted); text-align:center; padding:16px 0; }
-  .summe { display:flex; justify-content:space-between; padding:6px 0; border-top:1px solid var(--hell); }
+  /* Lange Wörter und Links umbrechen, sonst wird die ganze Seite breiter als das Handy */
+  .eintrag, .leer, .summe span { overflow-wrap:anywhere; }
+  .summe { display:flex; justify-content:space-between; gap:8px; padding:6px 0; border-top:1px solid var(--hell); }
+  .summe span:last-child { max-width:60%; text-align:right; }
   .summe:first-of-type { border-top:none; }
   #sichern-panel[hidden] { display:none; }
   .fotos { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
