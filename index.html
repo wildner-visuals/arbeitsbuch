@@ -474,7 +474,7 @@ function eintragHtml(e) {
   if (e.typ === 'aktivitaet') {
     inhalt = `<div class="kopf"><span>${e.von ? esc(e.von) + (e.bis ? '–' + esc(e.bis) : '') : ''}</span></div><div class="text">${esc(e.text)}</div>`;
   } else if (e.typ === 'verbrauch') {
-    inhalt = `<div><strong>${esc(e.produkt)}</strong>: ${esc(e.menge)} ${esc(e.einheit)}</div>${e.notiz ? `<div class="klein">${esc(e.notiz)}</div>` : ''}`;
+    inhalt = `<div><strong>${esc(e.produkt)}</strong>: ${esc(typeof e.menge === 'number' ? e.menge.toLocaleString('de-DE', { maximumFractionDigits: 6 }) : e.menge)} ${esc(e.einheit)}</div>${e.notiz ? `<div class="klein">${esc(e.notiz)}</div>` : ''}`;
   } else {
     const fotos = e.fotos?.length ? `<div class="fotos">${e.fotos.map(src => `<img class="mini" src="${esc(src)}" alt="Foto">`).join('')}</div>` : '';
     inhalt = `<div class="kopf"><span>${e.uhrzeit ? esc(e.uhrzeit) + ' Uhr' : ''}</span></div><div class="text">${esc(e.fakten)}</div>${e.zeugen ? `<div class="klein">Zeugen: ${esc(e.zeugen)}</div>` : ''}${e.bezug ? `<div class="klein">Bezug: ${esc(e.bezug)}</div>` : ''}${fotos}`;
