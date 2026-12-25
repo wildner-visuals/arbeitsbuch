@@ -371,7 +371,9 @@ function entwurfLaden() {
   let d; try { d = JSON.parse(localStorage.getItem(ENTWURF)); } catch (e) {}
   if (!d || !FELDER[d.typ]) return;
   typWaehlen(d.typ);
-  Object.entries(d.werte || {}).forEach(([id, v]) => { if ($(id) && v) $(id).value = v; });
+  // Das Datum des Schwarzen Buchs nur zurückholen, wenn am Buch gearbeitet wurde, sonst käme ein altes „heute“ wieder
+  const buch = d.typ === 'buch' || Object.values(FELDER.buch).some(id => d.werte && d.werte[id]);
+  Object.entries(d.werte || {}).forEach(([id, v]) => { if ($(id) && v && (buch || id !== 'b-datum')) $(id).value = v; });
 }
 $('f-eintrag').addEventListener('input', entwurfSichern);
 
