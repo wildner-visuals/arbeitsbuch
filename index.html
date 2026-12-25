@@ -496,16 +496,24 @@ function heuteZeichnen() {
     ? liste.map(eintragHtml).join('')
     : `<div class="leer">${istHeute ? 'Heute' : 'An diesem Tag'} noch nichts eingetragen.</div>`;
 }
+// Das Datum im Schwarzen Buch geht mit dem angezeigten Tag mit, solange es nicht selbst geändert wurde
+function buchDatumMitnehmen(alterTag) {
+  if (!bearbeitetId && $('b-datum').value === alterTag) $('b-datum').value = ansichtTag;
+}
 function tagVerschieben(tage) {
+  const vorher = ansichtTag;
   const d = new Date(ansichtTag + 'T12:00:00');
   d.setDate(d.getDate() + tage);
   ansichtTag = d.toLocaleDateString('sv-SE');
+  buchDatumMitnehmen(vorher);
   heuteZeichnen();
   verlaufZeichnen();
 }
 function tagWaehlen(iso) {
   if (!iso) return;
+  const vorher = ansichtTag;
   ansichtTag = iso;
+  buchDatumMitnehmen(vorher);
   heuteZeichnen();
   verlaufZeichnen();
 }
@@ -680,7 +688,7 @@ let letzterHeute = heute();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   // Stand die Ansicht auf dem alten „heute“ und ist der Tag inzwischen gewechselt, auf den neuen Tag springen
-  if (ansichtTag === letzterHeute) ansichtTag = heute();
+  if (ansichtTag === letzterHeute) { ansichtTag = heute(); buchDatumMitnehmen(letzterHeute); }
   letzterHeute = heute();
   alleZeichnen();
 });
