@@ -501,6 +501,7 @@ function tagVerschieben(tage) {
   d.setDate(d.getDate() + tage);
   ansichtTag = d.toLocaleDateString('sv-SE');
   heuteZeichnen();
+  verlaufZeichnen();
 }
 function tagWaehlen(iso) {
   if (!iso) return;
