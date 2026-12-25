@@ -375,17 +375,20 @@ function entwurfLaden() {
 }
 $('f-eintrag').addEventListener('input', entwurfSichern);
 
-function formularLeeren() {
+// nurTyp: nur die Felder dieses Typs leeren (nach dem Speichern), sonst alle
+function formularLeeren(nurTyp) {
   const warAenderung = !!bearbeitetId;
   bearbeitetId = null;
+  const gezielt = !warAenderung && typeof nurTyp === 'string';
   if (!warAenderung) try { localStorage.removeItem(ENTWURF); } catch (e) {}
-  Object.values(FELDER).forEach(f => Object.values(f).forEach(id => $(id).value = ''));
-  fotosAktuell = [];
+  (gezielt ? [FELDER[nurTyp]] : Object.values(FELDER)).forEach(f => Object.values(f).forEach(id => $(id).value = ''));
+  if (!gezielt || nurTyp === 'buch') fotosAktuell = [];
   $('b-datum').value = ansichtTag;
   fotoVorschau();
   $('speichern-knopf').textContent = 'Speichern';
   $('abbrechen-knopf').hidden = true;
   if (warAenderung) entwurfLaden();
+  else if (gezielt) entwurfSichern(); // Angefangenes aus den anderen Reitern bleibt Entwurf
 }
 function formularFuellen(e) {
   bearbeitetId = e.id;
@@ -438,7 +441,7 @@ $('f-eintrag').onsubmit = ev => {
   eintraege = neu;
   if (window.ArbeitsCloud) ArbeitsCloud.spaeter();
   if (typ === 'buch') ansichtTag = e.datum; // zeigt den Tag, an den der Eintrag gehört
-  formularLeeren();
+  formularLeeren(typ);
   alleZeichnen();
   zuletztGespeichert = Date.now();
   kurzText($('speichern-knopf'), 'Gespeichert ✓');
